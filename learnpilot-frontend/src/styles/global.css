@@ -1,0 +1,152 @@
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --lp-bg: #08111f;
+  --lp-panel: rgba(8, 16, 32, 0.72);
+  --lp-text: #eef6ff;
+  --lp-muted: rgba(238, 246, 255, 0.66);
+  --lp-border: rgba(198, 218, 244, 0.14);
+  --lp-primary: #3b82f6;
+  --lp-primary-dark: #1d4ed8;
+  --lp-success: #16a34a;
+  --lp-warning: #f59e0b;
+  --lp-danger: #ef4444;
+}
+
+body {
+  margin: 0;
+  background: var(--lp-bg);
+  color: var(--lp-text);
+  font-family: Inter, "HarmonyOS Sans SC", "MiSans", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.page-container {
+  padding: 28px;
+  max-width: 1480px;
+  margin: 0 auto;
+  color: var(--lp-text);
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.page-title {
+  font-family:
+    "Bodoni 72",
+    Didot,
+    "Baskerville",
+    Georgia,
+    "HarmonyOS Sans SC",
+    serif;
+  font-size: 32px;
+  font-weight: 500;
+  color: rgba(248, 251, 255, 0.96);
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 30px rgba(147, 197, 253, 0.16);
+}
+.page-subtitle {
+  margin-top: 14px;
+  font-size: 15px;
+  color: rgba(238, 246, 255, 0.68);
+  line-height: 1.75;
+}
+.card-panel {
+  border-radius: 8px;
+  border: 1px solid var(--lp-border);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+}
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.status-tag {
+  font-weight: 500;
+}
+.empty-tip {
+  padding: 40px 0;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.filter-card {
+  margin-bottom: 16px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.el-card {
+  border-radius: 8px;
+}
+
+.el-card.is-never-shadow {
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+}
+
+.el-table {
+  --el-table-border-color: #eef2f7;
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #334155;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.el-button {
+  font-weight: 600;
+}
+
+.el-dialog {
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 18px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header .el-button {
+    width: 100%;
+  }
+
+  .toolbar,
+  .filter-row {
+    align-items: stretch;
+  }
+
+  .toolbar > *,
+  .filter-row > * {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+}
+

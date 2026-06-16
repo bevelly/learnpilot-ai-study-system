@@ -1,0 +1,33 @@
+server:
+  port: 8080
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  application:
+    name: learnpilot-backend
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/learnpilot?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: yjx200512
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.learnpilot.entity
+
+logging:
+  level:
+    com.learnpilot: debug
+
+ai:
+  provider: deepseek
+  base-url: https://api.deepseek.com
+  api-key: ${AI_API_KEY:}
+  model: deepseek-v4-flash

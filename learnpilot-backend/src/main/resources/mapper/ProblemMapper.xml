@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.learnpilot.mapper.ProblemMapper">
+
+    <!-- ========== 新增题目 ========== -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO problem_record
+        (
+            user_id,
+            title,
+            platform,
+            problem_url,
+            difficulty,
+            algorithm_tag,
+            status,
+            error_reason,
+            error_type,
+            solution_note,
+            is_favorite
+        )
+        VALUES
+            (
+                #{userId},
+                #{title},
+                #{platform},
+                #{problemUrl},
+                #{difficulty},
+                #{algorithmTag},
+                #{status},
+                #{errorReason},
+                #{errorType},
+                #{solutionNote},
+                #{isFavorite}
+            )
+    </insert>
+
+    <!-- ========== 列表查询（动态条件） ========== -->
+    <select id="selectList" resultType="com.learnpilot.entity.ProblemRecord">
+        SELECT *
+        FROM problem_record
+        WHERE user_id = #{userId}
+        <if test="difficulty != null and difficulty != ''">
+            AND difficulty = #{difficulty}
+        </if>
+        <if test="algorithmTag != null and algorithmTag != ''">
+            AND algorithm_tag LIKE CONCAT('%', #{algorithmTag}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- ========== 根据ID查询 ========== -->
+    <select id="selectById" resultType="com.learnpilot.entity.ProblemRecord">
+        SELECT *
+        FROM problem_record
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </select>
+
+    <!-- ========== 更新题目 ========== -->
+    <update id="updateById">
+        UPDATE problem_record
+        SET
+            title = #{title},
+            platform = #{platform},
+            problem_url = #{problemUrl},
+            difficulty = #{difficulty},
+            algorithm_tag = #{algorithmTag},
+            status = #{status},
+            error_reason = #{errorReason},
+            error_type = #{errorType},
+            solution_note = #{solutionNote},
+            is_favorite = #{isFavorite}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <!-- ========== 更新收藏状态 ========== -->
+    <update id="updateFavorite">
+        UPDATE problem_record
+        SET is_favorite = #{isFavorite}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <!-- ========== 删除题目 ========== -->
+    <delete id="deleteById">
+        DELETE FROM problem_record
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </delete>
+
+    <!-- ========== 统计：时间段内刷题数 ========== -->
+    <select id="countByCreatedTimeRange" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM problem_record
+        WHERE user_id = #{userId}
+          AND created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+    </select>
+
+    <!-- ========== 统计：收藏数 ========== -->
+    <select id="countFavorite" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM problem_record
+        WHERE user_id = #{userId}
+          AND is_favorite = 1
+    </select>
+
+    <!-- ========== 统计：需要复盘数 ========== -->
+    <select id="countNeedReview" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM problem_record
+        WHERE user_id = #{userId}
+          AND status = 2
+    </select>
+
+    <!-- ========== 统计：标签分布 ========== -->
+    <select id="countByAlgorithmTag" resultType="com.learnpilot.vo.TagStatVO">
+        SELECT
+            algorithm_tag AS algorithmTag,
+            COUNT(*) AS count
+        FROM problem_record
+        WHERE user_id = #{userId}
+          AND algorithm_tag IS NOT NULL
+          AND algorithm_tag != ''
+        GROUP BY algorithm_tag
+        ORDER BY count DESC
+    </select>
+
+    <!-- ========== 更新题目状态（Review完成后同步） ========== -->
+    <update id="updateStatusByIdAndUserId">
+        UPDATE problem_record
+        SET
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <!-- ========== 统计：状态分布 ========== -->
+    <select id="countByStatus" resultType="com.learnpilot.vo.StatusStatVO">
+        SELECT
+            status,
+            COUNT(*) AS count
+        FROM problem_record
+        WHERE user_id = #{userId}
+        GROUP BY status
+        ORDER BY status ASC
+    </select>
+
+    <!-- ========== 统计：难度分布 ========== -->
+    <select id="countByDifficulty" resultType="com.learnpilot.vo.DifficultyStatVO">
+        SELECT
+            difficulty,
+            COUNT(*) AS count
+        FROM problem_record
+        WHERE user_id = #{userId}
+          AND difficulty IS NOT NULL
+          AND difficulty != ''
+        GROUP BY difficulty
+        ORDER BY count DESC
+    </select>
+
+    <!-- ========== 分页查询（返回VO） ========== -->
+    <select id="selectPage" resultType="com.learnpilot.vo.ProblemVO">
+        SELECT
+        id,
+        title,
+        platform,
+        problem_url AS problemUrl,
+        difficulty,
+        algorithm_tag AS algorithmTag,
+        status,
+        error_reason AS errorReason,
+        error_type AS errorType,
+        solution_note AS solutionNote,
+        is_favorite AS isFavorite,
+        created_at AS createdAt,
+        updated_at AS updatedAt
+        FROM problem_record
+        WHERE user_id = #{userId}
+        <if test="difficulty != null and difficulty != ''">
+            AND difficulty = #{difficulty}
+        </if>
+        <if test="algorithmTag != null and algorithmTag != ''">
+            AND algorithm_tag LIKE CONCAT('%', #{algorithmTag}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+            title LIKE CONCAT('%', #{keyword}, '%')
+            OR error_reason LIKE CONCAT('%', #{keyword}, '%')
+            OR solution_note LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        ORDER BY created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <!-- ========== 总数 ========== -->
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM problem_record
+        WHERE user_id = #{userId}
+        <if test="difficulty != null and difficulty != ''">
+            AND difficulty = #{difficulty}
+        </if>
+        <if test="algorithmTag != null and algorithmTag != ''">
+            AND algorithm_tag LIKE CONCAT('%', #{algorithmTag}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+            title LIKE CONCAT('%', #{keyword}, '%')
+            OR error_reason LIKE CONCAT('%', #{keyword}, '%')
+            OR solution_note LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+    </select>
+
+</mapper>

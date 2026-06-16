@@ -1,0 +1,17 @@
+﻿# 敏感环境变量文件 - 永远不要提交！
+.env
+*.local
+
+# Docker
+*.pid
+docker-compose.override.yml
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

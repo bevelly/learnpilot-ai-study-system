@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.learnpilot.mapper.ReviewMapper">
+
+    <select id="selectPage" resultType="com.learnpilot.vo.ReviewVO">
+        SELECT
+            r.id,
+            r.problem_id AS problemId,
+            p.title AS problemTitle,
+            r.review_content AS reviewContent,
+            r.mastery_level AS masteryLevel,
+            r.next_review_time AS nextReviewTime,
+            r.review_count AS reviewCount,
+            r.status,
+            r.created_at AS createdAt,
+            r.updated_at AS updatedAt
+        FROM review_record r
+        LEFT JOIN problem_record p ON r.problem_id = p.id
+        WHERE r.user_id = #{userId}
+        ORDER BY r.next_review_time ASC, r.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM review_record
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectDueReviews" resultType="com.learnpilot.vo.ReviewVO">
+        SELECT
+        r.id,
+        r.problem_id AS problemId,
+        p.title AS problemTitle,
+        r.review_content AS reviewContent,
+        r.mastery_level AS masteryLevel,
+        r.next_review_time AS nextReviewTime,
+        r.review_count AS reviewCount,
+        r.status,
+        r.created_at AS createdAt,
+        r.updated_at AS updatedAt
+        FROM review_record r
+        LEFT JOIN problem_record p
+        ON r.problem_id = p.id
+        AND p.user_id = #{userId}
+        WHERE r.user_id = #{userId}
+        AND r.status = 0
+        AND (
+        r.next_review_time &lt; #{today}
+        OR (r.next_review_time IS NULL AND DATE(r.created_at) &lt;#{today})
+        )
+        ORDER BY r.next_review_time ASC, r.created_at ASC
+    </select>
+
+</mapper>

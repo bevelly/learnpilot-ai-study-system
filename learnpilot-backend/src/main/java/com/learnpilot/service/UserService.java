@@ -9,5 +9,6 @@ public interface UserService {
     void register(RegisterDTO registerDTO);
     LoginVO login(LoginDTO loginDTO);
     UserVO getCurrentUser();
+    UserVO activateVip();
     void logout(String token);
 }

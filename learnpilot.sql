@@ -178,6 +178,40 @@ LOCK TABLES `sys_user` WRITE;
 INSERT INTO `sys_user` VALUES (1,'jingjing','e10adc3949ba59abbe56e057f20f883e','jingjing@example.com',NULL,1,'2026-06-06 10:53:56','2026-06-06 10:53:56'),(2,'alice','pass123','alice@example.com','/avatars/alice.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(3,'bob','pass456','bob@example.com','/avatars/bob.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(4,'charlie','pass789','charlie@example.com','/avatars/charlie.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(5,'diana','pass012','diana@example.com','/avatars/diana.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(6,'eve','pass345','eve@example.com','/avatars/eve.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(7,'frank','pass678','frank@example.com','/avatars/frank.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(8,'grace','pass901','grace@example.com','/avatars/grace.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(9,'henry','pass234','henry@example.com','/avatars/henry.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(10,'ivy','pass567','ivy@example.com','/avatars/ivy.png',0,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(11,'jack','pass890','jack@example.com','/avatars/jack.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(12,'kate','pass111','kate@example.com','/avatars/kate.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(13,'leo','pass222','leo@example.com','/avatars/leo.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(14,'mia','pass333','mia@example.com','/avatars/mia.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(15,'nick','pass444','nick@example.com','/avatars/nick.png',0,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(16,'olivia','pass555','olivia@example.com','/avatars/olivia.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(17,'peter','pass666','peter@example.com','/avatars/peter.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(18,'queen','pass777','queen@example.com','/avatars/queen.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(19,'ryan','pass888','ryan@example.com','/avatars/ryan.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(20,'sara','pass999','sara@example.com','/avatars/sara.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(21,'tom','pass000','tom@example.com','/avatars/tom.png',1,'2026-06-11 11:46:46','2026-06-11 11:46:46'),(22,'han','081d71ba80fe7bd93f908b1e87b53b3c','han@qq.com',NULL,1,'2026-06-15 09:27:43','2026-06-15 09:27:43'),(23,'ting','a1006d4161f0fa57bc9eff8dd9bfad7d','ting@qq.com',NULL,1,'2026-06-15 09:44:16','2026-06-15 09:44:16'),(24,'zhixi','40ca40b9e3b3fea7bb2726af76043ed0','zhixi@qq.com',NULL,1,'2026-06-15 18:42:44','2026-06-15 18:42:44');
 /*!40000 ALTER TABLE `sys_user` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- VIP and AI configuration support
+--
+
+ALTER TABLE `sys_user`
+  ADD COLUMN `vip_status` tinyint DEFAULT '0' COMMENT 'VIP status: 0 normal, 1 active' AFTER `status`,
+  ADD COLUMN `vip_expire_time` datetime DEFAULT NULL COMMENT 'VIP expiration time' AFTER `vip_status`;
+
+UPDATE `sys_user`
+SET `vip_status` = 1,
+    `vip_expire_time` = '2099-12-31 23:59:59'
+WHERE `id` = 1;
+
+DROP TABLE IF EXISTS `user_ai_config`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `user_ai_config` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'AI config ID',
+  `user_id` bigint NOT NULL COMMENT 'User ID',
+  `provider` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'AI provider',
+  `base_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'API base URL',
+  `model` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Model name',
+  `api_key` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Encrypted or raw API key',
+  `enabled` tinyint DEFAULT '1' COMMENT 'Enabled: 0 no, 1 yes',
+  `is_default` tinyint DEFAULT '0' COMMENT 'Default config: 0 no, 1 yes',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Created time',
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_provider` (`user_id`,`provider`),
+  KEY `idx_user_default` (`user_id`,`is_default`),
+  CONSTRAINT `fk_user_ai_config_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

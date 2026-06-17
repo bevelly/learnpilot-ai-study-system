@@ -9,6 +9,8 @@ import Task from '../views/Task.vue'
 import Problem from '../views/Problem.vue'
 import Review from '../views/Review.vue'
 import WeeklyReport from '../views/WeeklyReport.vue'
+import AiSettings from '../views/AiSettings.vue'
+import VipPayment from '../views/VipPayment.vue'
 
 const routes = [
   {
@@ -53,6 +55,14 @@ const routes = [
       {
         path: 'weekly',
         component: WeeklyReport
+      },
+      {
+        path: 'ai-settings',
+        component: AiSettings
+      },
+      {
+        path: 'vip-payment',
+        component: VipPayment
       }
     ]
   }

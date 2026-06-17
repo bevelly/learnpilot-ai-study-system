@@ -35,6 +35,10 @@
         <el-menu-item index="/weekly">
           <span>学习报表</span>
         </el-menu-item>
+        <el-menu-item index="/ai-settings" class="ai-menu-item">
+          <span>AI 设置</span>
+          <span class="ai-status-pill">{{ aiStatusLabel }}</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container class="content-shell">
@@ -46,6 +50,7 @@
         </div>
         <div class="user-area">
           <span class="username">{{ userStore.userInfo?.username || '用户' }}</span>
+          <span v-if="userStore.userInfo?.isVip" class="vip-pill">VIP</span>
           <el-button class="guide-button" plain @click="openGuideManual">
             Guide
           </el-button>
@@ -152,11 +157,18 @@ const tourSteps = [
     routeLabel: 'Weekly Report',
     title: 'Weekly Report / Close the Loop',
     description: '这里查看学习周报。系统会把任务、刷题和错因数据汇总成下一步调整依据。'
+  },
+  {
+    path: '/ai-settings',
+    routeLabel: 'AI Settings',
+    title: 'AI Settings / Sharpen the Signal',
+    description: '这里管理 AI 总结能力。VIP 可以使用平台 AI，也可以配置自己的 Key 让总结更稳定。'
   }
 ]
 
 const currentTourStep = computed(() => tourSteps[currentTourIndex.value])
 const isLastTourStep = computed(() => currentTourIndex.value === tourSteps.length - 1)
+const aiStatusLabel = computed(() => userStore.userInfo?.isVip ? 'VIP' : 'BYOK')
 
 onMounted(async () => {
   if (!userStore.userInfo) {
@@ -181,7 +193,9 @@ const pageTitle = computed(() => {
     '/tasks': 'Tasks',
     '/problems': 'Problems',
     '/reviews': 'Reviews',
-    '/weekly': 'Weekly Report'
+    '/weekly': 'Weekly Report',
+    '/ai-settings': 'AI Settings',
+    '/vip-payment': 'VIP Payment'
   }
 
   return map[route.path] || 'LearnPilot'
@@ -377,6 +391,38 @@ const handleLogout = async () => {
 :deep(.el-menu-item:hover) {
   background: rgba(148, 190, 255, 0.12);
   color: #ffffff !important;
+}
+.ai-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ai-status-pill,
+.vip-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ai-status-pill {
+  min-width: 38px;
+  height: 20px;
+  margin-left: 8px;
+  background: rgba(255, 217, 168, 0.14);
+  color: rgba(255, 217, 168, 0.9);
+  border: 1px solid rgba(255, 217, 168, 0.24);
+}
+.vip-pill {
+  height: 24px;
+  padding: 0 10px;
+  background: rgba(255, 217, 168, 0.16);
+  color: #ffe6b8;
+  border: 1px solid rgba(255, 217, 168, 0.28);
+  box-shadow: 0 0 24px rgba(255, 217, 168, 0.1);
 }
 .header {
   position: relative;

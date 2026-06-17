@@ -29,3 +29,10 @@ export function logoutApi() {
         method: 'post'
     })
 }
+
+export function activateVipApi() {
+    return request({
+        url: '/api/user/vip/activate',
+        method: 'post'
+    })
+}

@@ -1,6 +1,7 @@
 package com.learnpilot.vo;
 
 import lombok.Data;
+import java.time.LocalDateTime;
 
 @Data
 public class UserVO {
@@ -9,5 +10,7 @@ public class UserVO {
     private String email;
     private String avatar;
     private Integer status;
-
+    private Integer vipStatus;
+    private LocalDateTime vipExpireTime;
+    private Boolean isVip;
 }

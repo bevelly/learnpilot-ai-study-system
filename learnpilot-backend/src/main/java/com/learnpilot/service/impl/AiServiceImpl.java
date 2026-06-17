@@ -3,14 +3,18 @@ package com.learnpilot.service.impl;
 import com.learnpilot.common.UserContext;
 import com.learnpilot.config.AiProperties;
 import com.learnpilot.entity.ProblemRecord;
+import com.learnpilot.entity.UserAiConfig;
 import com.learnpilot.mapper.ProblemMapper;
+import com.learnpilot.mapper.UserAiConfigMapper;
 import com.learnpilot.mapper.UserMapper;
 import com.learnpilot.service.AiService;
 import com.learnpilot.vo.AiSummaryVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -20,29 +24,61 @@ public class AiServiceImpl implements AiService {
 
     private final ProblemMapper problemMapper;
     private final UserMapper userMapper;
-    private final RestClient aiRestClient;
+    private final UserAiConfigMapper userAiConfigMapper;
     private final AiProperties aiProperties;
 
     @Override
     public AiSummaryVO summarizeProblem(Long problemId) {
+        return summarizeProblem(problemId, false);
+    }
+
+    @Override
+    public AiSummaryVO summarizeProblem(Long problemId, boolean basicOnly) {
         Long userId = UserContext.getUserId();
         ProblemRecord problem = problemMapper.selectById(problemId, userId);
         if (problem == null) {
             throw new RuntimeException("题目不存在");
         }
 
-        boolean vip = isVip(userId);
+        if (basicOnly) {
+            return new AiSummaryVO(buildMockSummary(problem), "mock");
+        }
 
-        if (vip) {
+        // 1. 优先用户自己的默认模型
+        UserAiConfig userConfig = userAiConfigMapper.selectDefaultByUserId(userId);
+        if (isUsableConfig(userConfig)) {
             try {
-                String summary = callDeepSeek(problem);
-                return new AiSummaryVO(summary, "deepseek");
+                String summary = callChatCompletion(
+                        problem,
+                        userConfig.getBaseUrl(),
+                        userConfig.getModel(),
+                        userConfig.getApiKey()
+                );
+                return new AiSummaryVO(summary, "user_" + userConfig.getProvider());
             } catch (Exception e) {
                 String summary = buildMockSummary(problem);
                 return new AiSummaryVO(summary, "fallback");
             }
         }
 
+        // 2. 会员用平台 Key
+        boolean vip = isVip(userId);
+        if (vip && isPlatformAiReady()) {
+            try {
+                String summary = callChatCompletion(
+                        problem,
+                        aiProperties.getBaseUrl(),
+                        aiProperties.getModel(),
+                        aiProperties.getApiKey()
+                );
+                return new AiSummaryVO(summary, "platform_deepseek");
+            } catch (Exception e) {
+                String summary = buildMockSummary(problem);
+                return new AiSummaryVO(summary, "fallback");
+            }
+        }
+
+        // 3. 降级规则版
         String summary = buildMockSummary(problem);
         return new AiSummaryVO(summary, "mock");
     }
@@ -52,37 +88,59 @@ public class AiServiceImpl implements AiService {
         return count != null && count > 0;
     }
 
-    private String callDeepSeek(ProblemRecord problem) {
-        if (aiProperties.getApiKey() == null || aiProperties.getApiKey().isBlank()) {
-            throw new RuntimeException("AI API Key 未配置");
-        }
+    private boolean isUsableConfig(UserAiConfig config) {
+        return config != null
+                && config.getEnabled() != null
+                && config.getEnabled() == 1
+                && hasText(config.getBaseUrl())
+                && hasText(config.getModel())
+                && hasText(config.getApiKey());
+    }
 
+    private boolean isPlatformAiReady() {
+        return hasText(aiProperties.getBaseUrl())
+                && hasText(aiProperties.getModel())
+                && hasText(aiProperties.getApiKey());
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private String callChatCompletion(ProblemRecord problem, String baseUrl, String model, String apiKey) {
         String prompt = buildPrompt(problem);
 
         Map<String, Object> requestBody = Map.of(
-                "model", aiProperties.getModel(),
+                "model", model,
                 "messages", List.of(
-                        Map.of(
-                                "role", "system",
-                                "content", "你是一个算法学习教练，擅长帮助学生分析刷题错因。请用中文输出，结构清晰，直接指出问题，不要说空话。"
-                        ),
-                        Map.of(
-                                "role", "user",
-                                "content", prompt
-                        )
+                        Map.of("role", "system", "content", "你是一个算法学习教练，擅长帮助学生分析刷题错因。请用中文输出，结构清晰，直接指出问题，不要说空话。"),
+                        Map.of("role", "user", "content", prompt)
                 ),
                 "temperature", 0.4
         );
 
-        Map response = aiRestClient.post()
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(6));
+        requestFactory.setReadTimeout(Duration.ofSeconds(20));
+
+        RestClient client = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
+                .build();
+
+        Map response = client.post()
                 .uri("/chat/completions")
-                .header("Authorization", "Bearer " + aiProperties.getApiKey())
+                .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
                 .body(requestBody)
                 .retrieve()
                 .body(Map.class);
 
-        return parseContent(response);
+        String content = parseContent(response);
+        if (!hasText(content)) {
+            throw new RuntimeException("AI 返回结果为空");
+        }
+        return content.trim();
     }
 
     private String buildPrompt(ProblemRecord problem) {
@@ -142,46 +200,36 @@ public class AiServiceImpl implements AiService {
 
         StringBuilder sb = new StringBuilder();
         sb.append("题目《").append(title).append("》的主要问题是：");
-
         if (errorType != null && !errorType.isBlank()) {
             sb.append("你的错因类型集中在「").append(errorType).append("」。");
         } else {
             sb.append("当前还没有明确归类错因类型。");
         }
         sb.append("\n\n");
-
         if (errorReason != null && !errorReason.isBlank()) {
             sb.append("你记录的错因是：").append(errorReason).append("\n\n");
         }
-
         if ("状态定义错误".equals(errorType)) {
-            sb.append("建议下次遇到类似题目时，先不要急着写代码。先写清楚：\n")
-                    .append("1. dp 数组的含义是什么；\n")
-                    .append("2. 每一维状态代表什么；\n")
-                    .append("3. 状态从哪里转移过来；\n")
-                    .append("4. 初始化条件是什么。\n");
+            sb.append("建议下次遇到类似题目时，先写清楚：\n1. dp 数组的含义\n2. 状态转移\n3. 初始化条件\n");
         } else if ("边界条件错误".equals(errorType)) {
-            sb.append("建议下次重点检查边界：数组下标、初始化、空输入、最大最小值和特殊样例。");
+            sb.append("建议重点检查边界：下标、初始化、空输入、特殊样例。");
         } else if ("代码实现错误".equals(errorType)) {
-            sb.append("建议下次先写伪代码，再翻译成 Java，减少直接硬写导致的实现错误。");
+            sb.append("建议先写伪代码再翻译成 Java。");
         } else if ("审题错误".equals(errorType)) {
-            sb.append("建议下次先圈出输入范围、输出要求、隐藏条件和限制，再决定算法。");
+            sb.append("建议先圈出输入范围、输出要求、隐藏条件。");
         } else if ("时间复杂度错误".equals(errorType)) {
-            sb.append("建议下次写代码前先估算复杂度，确认算法能通过数据范围。");
+            sb.append("建议写代码前先估算复杂度。");
         } else if ("记忆不熟".equals(errorType)) {
-            sb.append("建议下次优先复盘模板和基础模型，确保能独立复现。");
+            sb.append("建议优先复盘模板和基础模型。");
         } else {
-            sb.append("建议你补充错因类型，并在复盘时明确：错在哪里、为什么错、下次如何避免。");
+            sb.append("建议补充错因类型，明确错在哪里、为什么错、下次如何避免。");
         }
-
         if (tag != null && !tag.isBlank()) {
             sb.append("\n\n这道题的标签是「").append(tag).append("」，可以和同类题目一起做专项复盘。");
         }
-
         if (solutionNote != null && !solutionNote.isBlank()) {
             sb.append("\n\n你已有的解题笔记是：").append(solutionNote);
         }
-
         return sb.toString();
     }
 }

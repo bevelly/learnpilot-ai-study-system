@@ -57,8 +57,15 @@
       </div>
     </el-card>
 
-    <el-card class="card-panel">
-      <el-table v-loading="loading" :data="problemList" border style="width: 100%">
+    <el-card class="card-panel scroll-table-card">
+      <el-table
+        v-loading="loading"
+        :data="problemList"
+        border
+        height="520"
+        class="problem-table"
+        style="width: 100%"
+      >
         <el-table-column label="收藏" width="80" align="center">
           <template #default="{ row }">
             <el-button
@@ -101,13 +108,29 @@
             {{ row.createdAt || '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="330" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button size="small" @click="openDetailDialog(row)">查看</el-button>
-            <el-button size="small" type="primary" @click="goCreateReview(row)">创建复盘</el-button>
-            <el-button size="small" @click="openEditDialog(row)">编辑</el-button>
-            <el-button size="small" type="success" plain @click="handleAiSummary(row)">AI总结</el-button>
-            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+            <div class="action-cluster">
+              <el-button size="small" class="action-pill ghost" @click="openDetailDialog(row)">查看</el-button>
+              <el-button size="small" class="action-pill primary" @click="goCreateReview(row)">复盘</el-button>
+              <el-button
+                size="small"
+                class="action-pill ai"
+                :title="getAiButtonTip()"
+                @click="handleSummaryClick(row)"
+              >
+                {{ getAiButtonText() }}
+              </el-button>
+              <el-dropdown trigger="click" @command="command => handleActionCommand(command, row)">
+                <el-button size="small" class="action-pill more">更多</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                    <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
     <el-table-column label="错因类型" prop="errorType" width="130">
@@ -220,17 +243,44 @@
       title="AI 错因总结"
       width="600px"
     >
-      <div v-loading="aiLoading" class="ai-summary-box">
-        <el-tag v-if="aiMode === 'deepseek'" type="success" style="margin-bottom:12px">会员 AI 总结</el-tag>
-<el-tag v-else-if="aiMode === 'fallback'" type="warning" style="margin-bottom:12px">AI 暂不可用，已使用基础总结</el-tag>
-<el-tag v-else type="info" style="margin-bottom:12px">基础总结</el-tag>
-        <pre class="ai-summary-text">{{ aiSummary }}</pre>
-        <div v-if="aiMode === 'mock'" class="vip-tip">
-  开通会员后可使用 DeepSeek 生成更深入的错因分析。
-</div>
+    <div v-loading="aiLoading" class="ai-summary-box">
+    <el-tag :type="getAiModeType(aiMode)" class="ai-mode-tag">{{ getAiModeLabel(aiMode) }}</el-tag>
+    <pre class="ai-summary-text">{{ aiSummary }}</pre>
+    <div v-if="aiMode === 'mock'" class="vip-tip">
+      当前为基础总结。开通 VIP 可使用平台 AI；也可以在 AI 设置中配置自己的 Key，不受 VIP 限制。
+    </div>
+    <div v-else-if="aiMode === 'fallback'" class="vip-tip">
+      AI 服务暂时不可用，系统已自动回退到基础总结，稍后可重新生成。
+    </div>
       </div>
       <template #footer>
         <el-button @click="aiDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="vipDialogVisible"
+      width="520px"
+      :show-close="false"
+      custom-class="vip-upgrade-dialog"
+    >
+      <section class="vip-dialog-content">
+        <div class="vip-kicker">LEARNPILOT VIP / AI SUMMARY</div>
+        <h2>让 AI 帮你看见真正的错因</h2>
+        <p>
+          会员可直接使用平台 AI 做深度错因总结，不需要自己配置 API Key。普通用户仍可继续使用基础总结。
+        </p>
+        <div class="vip-benefits">
+          <span>Deep mistake analysis</span>
+          <span>Review suggestions</span>
+          <span>Weakness insights</span>
+        </div>
+      </section>
+      <template #footer>
+        <div class="vip-dialog-actions">
+          <el-button class="dialog-ghost" @click="continueBasicSummary">继续基础总结</el-button>
+          <el-button class="dialog-primary" @click="goVipPayment">Become VIP</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -248,8 +298,10 @@ import {
   toggleFavoriteApi
 } from '../api/problem'
 import { summarizeProblemApi } from '../api/ai'
+import { useUserStore } from '../stores/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 const page = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
@@ -295,6 +347,8 @@ const aiDialogVisible = ref(false)
 const aiLoading = ref(false)
 const aiSummary = ref('')
 const aiMode = ref('')
+const vipDialogVisible = ref(false)
+const pendingSummaryRow = ref(null)
 
 const rules = {
   title: [{ required: true, message: '请输入题目名称', trigger: 'blur' }],
@@ -469,12 +523,44 @@ function getStatusType(status) {
   return map[status] || 'info'
 }
 
-const handleAiSummary = async (row) => { 
+function handleActionCommand(command, row) {
+  if (command === 'edit') {
+    openEditDialog(row)
+    return
+  }
+  if (command === 'delete') {
+    handleDelete(row)
+  }
+}
+
+function handleSummaryClick(row) {
+  if (userStore.userInfo?.isVip) {
+    handleAiSummary(row)
+    return
+  }
+
+  pendingSummaryRow.value = row
+  vipDialogVisible.value = true
+}
+
+function continueBasicSummary() {
+  if (!pendingSummaryRow.value) return
+  vipDialogVisible.value = false
+  handleAiSummary(pendingSummaryRow.value, true)
+}
+
+function goVipPayment() {
+  vipDialogVisible.value = false
+  router.push('/vip-payment')
+}
+
+const handleAiSummary = async (row, basicOnly = false) => { 
   aiDialogVisible.value = true
   aiLoading.value = true
+  aiMode.value = ''
   aiSummary.value = '正在生成错因总结...'
   try {
-    const res = await summarizeProblemApi(row.id)
+    const res = await summarizeProblemApi(row.id, { basicOnly })
     aiSummary.value = res.summary || '暂无错因总结'
     aiMode.value = res.mode || 'mock'
   } catch (error) {
@@ -484,6 +570,31 @@ const handleAiSummary = async (row) => {
   } finally {
     aiLoading.value = false
   }
+}
+
+function getAiButtonText() {
+  return userStore.userInfo?.isVip ? 'AI总结' : '总结'
+}
+
+function getAiButtonTip() {
+  if (userStore.userInfo?.isVip) {
+    return '优先使用个人 Key；未配置时使用 VIP 平台 AI。'
+  }
+  return '点击后可选择基础总结，或开通 VIP 使用平台 AI。'
+}
+
+function getAiModeLabel(mode) {
+  if (mode?.startsWith('user_')) return '使用个人 API Key 生成'
+  if (mode === 'platform_deepseek') return 'VIP 平台 AI 总结'
+  if (mode === 'fallback') return 'AI 回退为基础总结'
+  if (mode === 'mock') return '基础规则总结'
+  return '正在准备 AI 总结'
+}
+
+function getAiModeType(mode) {
+  if (mode?.startsWith('user_') || mode === 'platform_deepseek') return 'success'
+  if (mode === 'fallback') return 'warning'
+  return 'info'
 }
 
 function getDifficultyText(difficulty) {
@@ -512,7 +623,107 @@ function getDifficultyType(difficulty) {
 .pagination-wrapper {
   display: flex;
   justify-content: flex-end;
-  margin-top: 20px;
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(198, 218, 244, 0.12);
+  background: rgba(7, 15, 29, 0.72);
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+.scroll-table-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:deep(.scroll-table-card .el-card__body) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.problem-table {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+:deep(.problem-table .el-table__header-wrapper th) {
+  background: rgba(10, 21, 40, 0.96) !important;
+  color: #f8fbff;
+  font-weight: 900;
+}
+
+:deep(.problem-table .el-table__body-wrapper) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(147, 197, 253, 0.45) rgba(8, 16, 32, 0.72);
+}
+
+:deep(.problem-table .el-scrollbar__bar.is-vertical) {
+  right: 4px;
+}
+
+:deep(.problem-table .el-scrollbar__thumb) {
+  background: rgba(147, 197, 253, 0.48);
+}
+
+:deep(.problem-table .el-scrollbar__wrap) {
+  scrollbar-width: thin;
+}
+
+.action-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid rgba(198, 218, 244, 0.12);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 28% 0%, rgba(147, 197, 253, 0.14), transparent 42%),
+    rgba(8, 16, 32, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.action-pill {
+  margin-left: 0 !important;
+  min-width: 48px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.action-pill.ghost,
+.action-pill.more {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(238, 246, 255, 0.82);
+}
+
+.action-pill.primary {
+  background: rgba(96, 165, 250, 0.92);
+  color: #07111f;
+}
+
+.action-pill.ai {
+  background: linear-gradient(135deg, #d7ffe7, #73e3a5);
+  color: #06351c;
+  box-shadow: 0 10px 24px rgba(83, 224, 142, 0.16);
+}
+
+.action-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+:deep(.el-table__fixed-right .cell) {
+  overflow: visible;
+}
+
+:deep(.el-dropdown-menu__item) {
+  font-weight: 700;
 }
 
 .detail-box h3 {
@@ -528,19 +739,153 @@ function getDifficultyType(difficulty) {
 .ai-summary-box {
   min-height: 160px;
 }
+.ai-mode-tag {
+  margin-bottom: 12px;
+  border-radius: 999px;
+}
 
 .ai-summary-text {
   white-space: pre-wrap;
   line-height: 1.8;
   font-size: 14px;
-  color: #374151;
-  background: #f9fafb;
+  color: rgba(238, 246, 255, 0.86);
+  background:
+    radial-gradient(circle at 18% 0%, rgba(147, 197, 253, 0.14), transparent 42%),
+    rgba(8, 16, 32, 0.86);
+  border: 1px solid rgba(198, 218, 244, 0.12);
   padding: 16px;
   border-radius: 12px;
+  font-family: inherit;
 }
 .vip-tip {
   margin-top: 12px;
   font-size: 13px;
-  color: #6b7280;
+  color: rgba(255, 217, 168, 0.78);
+  line-height: 1.7;
+}
+
+.vip-dialog-content {
+  position: relative;
+  z-index: 1;
+}
+
+.vip-kicker {
+  color: rgba(255, 217, 168, 0.78);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+}
+
+.vip-dialog-content h2 {
+  margin: 14px 0 12px;
+  color: #f8fbff;
+  font-size: 26px;
+  line-height: 1.28;
+  text-shadow: 0 0 28px rgba(147, 197, 253, 0.18);
+}
+
+.vip-dialog-content p {
+  margin: 0;
+  color: rgba(238, 246, 255, 0.72);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.vip-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.vip-benefits span {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 217, 168, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 217, 168, 0.1);
+  color: rgba(255, 235, 199, 0.9);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.vip-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dialog-ghost,
+.dialog-primary {
+  min-height: 38px;
+  border-radius: 999px;
+  font-weight: 900;
+}
+
+.dialog-ghost {
+  border-color: rgba(198, 218, 244, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(238, 246, 255, 0.78);
+}
+
+.dialog-primary {
+  border: none;
+  background: #f5f8ff;
+  color: #0f172a;
+  box-shadow: 0 14px 34px rgba(210, 229, 255, 0.16);
+}
+
+:global(.vip-upgrade-dialog) {
+  overflow: hidden;
+  border: 1px solid rgba(198, 218, 244, 0.18);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(8, 16, 32, 0.96), rgba(8, 16, 32, 0.88)),
+    radial-gradient(circle at 50% 0%, rgba(147, 197, 253, 0.18), transparent 44%);
+  box-shadow:
+    0 34px 100px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(22px);
+}
+
+:global(.vip-upgrade-dialog::before) {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.24) 0 0.7px, transparent 1.1px),
+    radial-gradient(circle, rgba(0, 0, 0, 0.28) 0 0.8px, transparent 1.2px);
+  background-size: 96px 96px, 72px 72px;
+  opacity: 0.16;
+}
+
+:global(.vip-upgrade-dialog .el-dialog__header) {
+  display: none;
+}
+
+:global(.vip-upgrade-dialog .el-dialog__body) {
+  padding: 30px 30px 10px;
+}
+
+:global(.vip-upgrade-dialog .el-dialog__footer) {
+  position: relative;
+  z-index: 1;
+  padding: 14px 30px 30px;
+}
+
+@media (max-width: 760px) {
+  .action-cluster {
+    gap: 6px;
+    padding: 3px;
+  }
+
+  .action-pill {
+    min-width: 42px;
+    padding: 0 10px;
+  }
+
+  .vip-dialog-actions {
+    flex-direction: column-reverse;
+  }
 }
 </style>

@@ -13,6 +13,7 @@ import com.learnpilot.vo.UserVO;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 import java.util.Date;
+import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
 
 
@@ -77,13 +78,26 @@ public class UserServiceImpl implements UserService {
         if(user==null){
             throw new RuntimeException("用户不存在");
         }
-        UserVO userVO=new UserVO();
-        userVO.setId(user.getId());
-        userVO.setUsername(user.getUsername());
-        userVO.setEmail(user.getEmail());
-        userVO.setStatus(user.getStatus());
-        userVO.setAvatar(user.getAvatar());
-        return userVO;
+        return toUserVO(user);
+    }
+
+    @Override
+    public UserVO activateVip() {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new RuntimeException("当前用户未登录");
+        }
+
+        int updated = userMapper.activateVip(userId, 30);
+        if (updated <= 0) {
+            throw new RuntimeException("会员开通失败");
+        }
+
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        return toUserVO(user);
     }
 
     @Override
@@ -99,5 +113,25 @@ public class UserServiceImpl implements UserService {
 
     private String encryptPassword(String password){
         return DigestUtils.md5DigestAsHex(password.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private UserVO toUserVO(User user) {
+        UserVO userVO = new UserVO();
+        userVO.setId(user.getId());
+        userVO.setUsername(user.getUsername());
+        userVO.setEmail(user.getEmail());
+        userVO.setStatus(user.getStatus());
+        userVO.setAvatar(user.getAvatar());
+        userVO.setVipStatus(user.getVipStatus());
+        userVO.setVipExpireTime(user.getVipExpireTime());
+        userVO.setIsVip(isValidVip(user));
+        return userVO;
+    }
+
+    private boolean isValidVip(User user) {
+        if (user.getVipStatus() == null || user.getVipStatus() != 1) {
+            return false;
+        }
+        return user.getVipExpireTime() == null || user.getVipExpireTime().isAfter(LocalDateTime.now());
     }
 }

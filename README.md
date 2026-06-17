@@ -9,6 +9,34 @@ LearnPilot 是一个面向算法学习与复盘的学习闭环系统。它把学
 - AI：支持平台 DeepSeek 配置、用户自带 API Key、自定义模型接口
 - 会员：支持 VIP 状态展示、模拟支付、平台 AI 能力入口
 
+## 项目截图
+
+### 登录入口
+
+![登录页面](docs/login.png)
+
+### 学习仪表盘
+
+![学习仪表盘](docs/dashboard-overview.png)
+
+### 刷题记录
+
+![刷题记录](docs/problem-list.png)
+
+### AI 设置与会员能力
+
+![AI 设置](docs/ai-settings-basic.png)
+
+![VIP 多模型弹窗](docs/ai-settings-vip-dialog.png)
+
+### VIP 模拟支付
+
+![VIP 模拟支付](docs/vip-payment.png)
+
+### Apifox 前后端联调
+
+![Apifox 新增计划接口](docs/api-plan-create.png)
+
 ## 功能特性
 
 - 用户认证
@@ -567,4 +595,3 @@ docker compose up -d --build
 - 增加错因聚类和薄弱标签雷达图
 - 增加 AI 自动生成今日任务
 - 增加导出周报 / PDF 报告
-

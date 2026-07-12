@@ -1,8 +1,14 @@
 # LearnPilot
 
+[![CI](https://github.com/bevelly/learnpilot-ai-study-system/actions/workflows/ci.yml/badge.svg)](https://github.com/bevelly/learnpilot-ai-study-system/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 LearnPilot 是一个面向算法学习与复盘的学习闭环系统。它把学习计划、每日任务、刷题记录、错题复盘、学习统计、AI 总结和 VIP 模拟会员能力放在同一个工作台里，帮助用户按「Plan -> Task -> Problem -> Review -> Stat」的路径持续迭代。
 
 这是一个早期开源 AI 教育工具项目，目标是为算法学习者提供可部署、可二次开发的学习闭环模板。项目正在持续完善文档、测试、安全默认值、部署流程和维护规范，后续计划见 [ROADMAP.md](ROADMAP.md)。
+
+维护入口：[贡献指南](CONTRIBUTING.md) · [路线图](ROADMAP.md) · [安全策略](SECURITY.md) · [建议初始 Issues](.github/ISSUE_SEEDS.md)
 
 项目采用前后端分离架构：
 

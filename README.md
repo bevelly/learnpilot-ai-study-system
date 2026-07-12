@@ -227,6 +227,11 @@ spring:
       host: localhost
       port: 6379
 
+security:
+  jwt:
+    secret: ${JWT_SECRET:learnpilot-dev-jwt-secret-change-me-32-bytes}
+    expiration-millis: ${JWT_EXPIRATION_MILLIS:86400000}
+
 ai:
   provider: deepseek
   base-url: ${AI_BASE_URL:https://api.deepseek.com}
@@ -238,6 +243,7 @@ ai:
 
 ```bash
 set SPRING_DATASOURCE_PASSWORD=your_local_database_password
+set JWT_SECRET=replace_with_at_least_32_random_bytes
 set AI_API_KEY=your_deepseek_api_key
 ```
 
@@ -245,8 +251,11 @@ PowerShell：
 
 ```powershell
 $env:SPRING_DATASOURCE_PASSWORD="your_local_database_password"
+$env:JWT_SECRET="replace_with_at_least_32_random_bytes"
 $env:AI_API_KEY="your_deepseek_api_key"
 ```
+
+新注册用户密码使用 BCrypt 存储。旧数据库中遗留的 MD5 或明文演示密码仅作为兼容登录路径，登录成功后会自动升级为 BCrypt 哈希。
 
 如果你使用 Docker 启动的 MySQL 并映射到本机 `3307`，本地后端需要把数据库 URL 改成 `localhost:3307`，或通过环境变量覆盖：
 
@@ -317,6 +326,8 @@ AI_API_KEY=your_deepseek_api_key
 AI_PROVIDER=deepseek
 AI_BASE_URL=https://api.deepseek.com
 AI_MODEL=deepseek-v4-flash
+JWT_SECRET=replace_with_at_least_32_random_bytes
+JWT_EXPIRATION_MILLIS=86400000
 MYSQL_ROOT_PASSWORD=learnpilot_dev_password
 SPRING_DATASOURCE_USERNAME=root
 SPRING_DATASOURCE_PASSWORD=learnpilot_dev_password

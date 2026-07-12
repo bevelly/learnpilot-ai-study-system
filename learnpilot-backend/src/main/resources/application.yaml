@@ -26,6 +26,11 @@ logging:
   level:
     com.learnpilot: debug
 
+security:
+  jwt:
+    secret: ${JWT_SECRET:learnpilot-dev-jwt-secret-change-me-32-bytes}
+    expiration-millis: ${JWT_EXPIRATION_MILLIS:86400000}
+
 ai:
   provider: deepseek
   base-url: ${AI_BASE_URL:https://api.deepseek.com}

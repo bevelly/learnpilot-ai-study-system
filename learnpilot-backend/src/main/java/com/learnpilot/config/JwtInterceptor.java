@@ -13,8 +13,11 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     private final RedisUtil redisUtil;
 
-    public JwtInterceptor(RedisUtil redisUtil) {
+    private final JwtUtil jwtUtil;
+
+    public JwtInterceptor(RedisUtil redisUtil, JwtUtil jwtUtil) {
         this.redisUtil = redisUtil;
+        this.jwtUtil = jwtUtil;
     }
     @Override
     public boolean preHandle(
@@ -46,7 +49,7 @@ public class JwtInterceptor implements HandlerInterceptor {
             return false;
         }
         try {
-            Long userId = JwtUtil.getUserId(token);
+            Long userId = jwtUtil.getUserId(token);
             UserContext.setUserId(userId);
             return true;
         } catch (JwtException | IllegalArgumentException e) {

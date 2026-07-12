@@ -10,23 +10,38 @@ import com.learnpilot.util.JwtUtil;
 import com.learnpilot.util.RedisUtil;
 import com.learnpilot.vo.LoginVO;
 import com.learnpilot.vo.UserVO;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 import java.util.Date;
 import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 
 @Service
 public class UserServiceImpl implements UserService {
 
+    private static final Pattern MD5_PATTERN = Pattern.compile("^[a-fA-F0-9]{32}$");
+
     private final RedisUtil redisUtil;
 
     private final UserMapper userMapper;
 
-    public UserServiceImpl(RedisUtil redisUtil, UserMapper userMapper) {
+    private final JwtUtil jwtUtil;
+
+    private final PasswordEncoder passwordEncoder;
+
+    public UserServiceImpl(
+            RedisUtil redisUtil,
+            UserMapper userMapper,
+            JwtUtil jwtUtil,
+            PasswordEncoder passwordEncoder
+    ) {
         this.redisUtil = redisUtil;
         this.userMapper = userMapper;
+        this.jwtUtil = jwtUtil;
+        this.passwordEncoder = passwordEncoder;
     }
 
 
@@ -41,7 +56,7 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         user.setUsername(registerDTO.getUsername());
 
-        String encryptedPassword = encryptPassword(registerDTO.getPassword());
+        String encryptedPassword = passwordEncoder.encode(registerDTO.getPassword());
 
         user.setPassword(encryptedPassword);
         user.setEmail(registerDTO.getEmail());
@@ -59,11 +74,11 @@ public class UserServiceImpl implements UserService {
         if(user.getStatus()!=1){
             throw new RuntimeException("用户已被禁用");
         }
-        String encryptedPassword=encryptPassword(loginDTO.getPassword());
-        if(!encryptedPassword.equals(user.getPassword())){
+        if(!matchesPassword(loginDTO.getPassword(), user)){
             throw new RuntimeException("密码错误");
         }
-        String token = JwtUtil.generateToken(user.getId(),user.getUsername());
+        upgradeLegacyPasswordIfNeeded(loginDTO.getPassword(), user);
+        String token = jwtUtil.generateToken(user.getId(),user.getUsername());
         return new LoginVO(user.getId(),user.getUsername(),token);
 
     }
@@ -102,7 +117,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void logout(String token) {
-        Date expiration=JwtUtil.getExpiration(token);
+        Date expiration=jwtUtil.getExpiration(token);
         long seconds=(expiration.getTime()-System.currentTimeMillis())/1000;
         if(seconds>0){
             String key="blacklist:token:"+token;
@@ -111,7 +126,33 @@ public class UserServiceImpl implements UserService {
 
     }
 
-    private String encryptPassword(String password){
+    private boolean matchesPassword(String rawPassword, User user) {
+        String storedPassword = user.getPassword();
+        if (storedPassword == null) {
+            return false;
+        }
+        if (passwordEncoder.matches(rawPassword, storedPassword)) {
+            return true;
+        }
+        if (isLegacyMd5Hash(storedPassword)) {
+            return legacyMd5(rawPassword).equalsIgnoreCase(storedPassword);
+        }
+        return rawPassword.equals(storedPassword);
+    }
+
+    private void upgradeLegacyPasswordIfNeeded(String rawPassword, User user) {
+        String storedPassword = user.getPassword();
+        if (storedPassword == null || storedPassword.startsWith("$2")) {
+            return;
+        }
+        userMapper.updatePassword(user.getId(), passwordEncoder.encode(rawPassword));
+    }
+
+    private boolean isLegacyMd5Hash(String password) {
+        return MD5_PATTERN.matcher(password).matches();
+    }
+
+    private String legacyMd5(String password){
         return DigestUtils.md5DigestAsHex(password.getBytes(StandardCharsets.UTF_8));
     }
 

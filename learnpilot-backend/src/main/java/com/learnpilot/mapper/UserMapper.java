@@ -27,6 +27,9 @@ public interface UserMapper {
             "VALUES(#{username}, #{password}, #{email}, #{status})")
     int insert(User user);
 
+    @Update("UPDATE sys_user SET password = #{password}, updated_at = NOW() WHERE id = #{userId}")
+    int updatePassword(@Param("userId") Long userId, @Param("password") String password);
+
     @Select("SELECT COUNT(*) FROM sys_user WHERE id = #{userId} AND vip_status = 1 AND (vip_expire_time IS NULL OR vip_expire_time > NOW())")
     Integer countValidVipUser(@Param("userId") Long userId);
 

@@ -37,6 +37,7 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-deepseek}
       AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com}
       AI_MODEL: ${AI_MODEL:-deepseek-v4-flash}
+      JWT_SECRET: ${JWT_SECRET:-learnpilot-dev-jwt-secret-change-me-32-bytes}
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/learnpilot?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-learnpilot_dev_password}

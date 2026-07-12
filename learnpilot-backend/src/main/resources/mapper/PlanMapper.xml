@@ -11,6 +11,7 @@
             description,
             start_date AS startDate,
             end_date AS endDate,
+            priority,
             status,
             created_at AS createdAt,
             updated_at AS updatedAt

@@ -1,10 +1,19 @@
 ﻿# 敏感环境变量文件 - 永远不要提交！
 .env
 *.local
+.env.*.local
+node_modules/
+*/node_modules/
 
 # Docker
 *.pid
 docker-compose.override.yml
+dist/
+build/
+target/
+outputs/
+docs/problem-list .png
+*.class
 
 # IDE
 .vscode/

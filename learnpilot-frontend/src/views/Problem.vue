@@ -262,6 +262,7 @@
       v-model="vipDialogVisible"
       width="520px"
       :show-close="false"
+      class="vip-upgrade-dialog"
       custom-class="vip-upgrade-dialog"
     >
       <section class="vip-dialog-content">
@@ -623,13 +624,35 @@ function getDifficultyType(difficulty) {
 .pagination-wrapper {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   margin-top: 0;
-  padding-top: 16px;
-  border-top: 1px solid rgba(198, 218, 244, 0.12);
-  background: rgba(7, 15, 29, 0.72);
+  padding: 14px 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 0 0 16px 16px;
+  background:
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 -12px 28px rgba(15, 23, 42, 0.08);
   position: sticky;
   bottom: 0;
   z-index: 2;
+}
+
+:deep(.pagination-wrapper .el-pagination) {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-text-color: #475569;
+  --el-pagination-button-color: #334155;
+  --el-pagination-button-bg-color: #ffffff;
+  --el-pagination-button-disabled-bg-color: #f1f5f9;
+  --el-pagination-button-disabled-color: #94a3b8;
+  --el-pagination-hover-color: #2563eb;
+}
+
+:deep(.pagination-wrapper .el-select__wrapper),
+:deep(.pagination-wrapper .el-input__wrapper) {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.28) inset;
 }
 
 .scroll-table-card {
@@ -676,50 +699,61 @@ function getDifficultyType(difficulty) {
 .action-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   max-width: 100%;
-  padding: 4px;
-  border: 1px solid rgba(198, 218, 244, 0.12);
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 28% 0%, rgba(147, 197, 253, 0.14), transparent 42%),
-    rgba(8, 16, 32, 0.78);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 3px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow:
+    0 6px 16px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .action-pill {
   margin-left: 0 !important;
-  min-width: 48px;
-  height: 30px;
-  border: none;
-  border-radius: 999px;
+  min-width: 46px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   font-weight: 800;
+  color: #111827;
 }
 
 .action-pill.ghost,
 .action-pill.more {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(238, 246, 255, 0.82);
+  border-color: #d1d5db;
+  background: #f9fafb;
+  color: #374151;
 }
 
 .action-pill.primary {
-  background: rgba(96, 165, 250, 0.92);
-  color: #07111f;
+  border-color: #60a5fa;
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
 .action-pill.ai {
-  background: linear-gradient(135deg, #d7ffe7, #73e3a5);
-  color: #06351c;
-  box-shadow: 0 10px 24px rgba(83, 224, 142, 0.16);
+  border-color: #86efac;
+  background: #dcfce7;
+  color: #166534;
+  box-shadow: none;
 }
 
 .action-pill:hover {
   transform: translateY(-1px);
-  filter: brightness(1.05);
+  filter: brightness(0.98);
 }
 
 :deep(.el-table__fixed-right .cell) {
   overflow: visible;
+}
+
+:deep(.problem-table .el-table__fixed-right),
+:deep(.problem-table .el-table__fixed-right-patch),
+:deep(.problem-table .el-table-fixed-column--right),
+:deep(.problem-table .el-table__body td.el-table-fixed-column--right) {
+  background: #ffffff !important;
 }
 
 :deep(.el-dropdown-menu__item) {
@@ -767,10 +801,11 @@ function getDifficultyType(difficulty) {
 .vip-dialog-content {
   position: relative;
   z-index: 1;
+  color: #fff2d6;
 }
 
 .vip-kicker {
-  color: rgba(255, 217, 168, 0.78);
+  color: #f5d7a3 !important;
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.18em;
@@ -778,15 +813,15 @@ function getDifficultyType(difficulty) {
 
 .vip-dialog-content h2 {
   margin: 14px 0 12px;
-  color: #f8fbff;
+  color: #fff7e8 !important;
   font-size: 26px;
   line-height: 1.28;
-  text-shadow: 0 0 28px rgba(147, 197, 253, 0.18);
+  text-shadow: 0 0 28px rgba(245, 215, 163, 0.18);
 }
 
 .vip-dialog-content p {
   margin: 0;
-  color: rgba(238, 246, 255, 0.72);
+  color: #f7e7c8 !important;
   font-size: 15px;
   line-height: 1.8;
 }
@@ -800,10 +835,10 @@ function getDifficultyType(difficulty) {
 
 .vip-benefits span {
   padding: 8px 12px;
-  border: 1px solid rgba(255, 217, 168, 0.22);
+  border: 1px solid rgba(245, 215, 163, 0.28);
   border-radius: 999px;
-  background: rgba(255, 217, 168, 0.1);
-  color: rgba(255, 235, 199, 0.9);
+  background: rgba(245, 215, 163, 0.1);
+  color: #fff2d6 !important;
   font-size: 12px;
   font-weight: 800;
 }
@@ -816,34 +851,37 @@ function getDifficultyType(difficulty) {
 
 .dialog-ghost,
 .dialog-primary {
+  --el-button-text-color: #fff2d6;
+  --el-button-hover-text-color: #fff7e8;
+  --el-button-active-text-color: #fff7e8;
   min-height: 38px;
   border-radius: 999px;
   font-weight: 900;
 }
 
 .dialog-ghost {
-  border-color: rgba(198, 218, 244, 0.18);
+  border-color: rgba(245, 215, 163, 0.26);
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(238, 246, 255, 0.78);
+  color: #fff2d6 !important;
 }
 
 .dialog-primary {
   border: none;
-  background: #f5f8ff;
-  color: #0f172a;
-  box-shadow: 0 14px 34px rgba(210, 229, 255, 0.16);
+  background: #f7e7c8;
+  color: #0f172a !important;
+  box-shadow: 0 14px 34px rgba(245, 215, 163, 0.18);
 }
 
 :global(.vip-upgrade-dialog) {
   overflow: hidden;
-  border: 1px solid rgba(198, 218, 244, 0.18);
+  border: 1px solid rgba(245, 215, 163, 0.2);
   border-radius: 28px;
   background:
-    linear-gradient(180deg, rgba(8, 16, 32, 0.96), rgba(8, 16, 32, 0.88)),
-    radial-gradient(circle at 50% 0%, rgba(147, 197, 253, 0.18), transparent 44%);
+    radial-gradient(circle at 18% 0%, rgba(245, 215, 163, 0.16), transparent 34%),
+    linear-gradient(180deg, rgba(8, 16, 32, 0.96), rgba(8, 16, 32, 0.9));
   box-shadow:
     0 34px 100px rgba(0, 0, 0, 0.46),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(255, 247, 232, 0.08);
   backdrop-filter: blur(22px);
 }
 
@@ -853,10 +891,10 @@ function getDifficultyType(difficulty) {
   inset: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.24) 0 0.7px, transparent 1.1px),
-    radial-gradient(circle, rgba(0, 0, 0, 0.28) 0 0.8px, transparent 1.2px);
+    radial-gradient(circle, rgba(255, 247, 232, 0.22) 0 0.7px, transparent 1.1px),
+    radial-gradient(circle, rgba(245, 215, 163, 0.16) 0 0.8px, transparent 1.2px);
   background-size: 96px 96px, 72px 72px;
-  opacity: 0.16;
+  opacity: 0.18;
 }
 
 :global(.vip-upgrade-dialog .el-dialog__header) {
@@ -881,7 +919,7 @@ function getDifficultyType(difficulty) {
 
   .action-pill {
     min-width: 42px;
-    padding: 0 10px;
+    padding: 0 8px;
   }
 
   .vip-dialog-actions {

@@ -2,12 +2,42 @@
 
 LearnPilot 是一个面向算法学习与复盘的学习闭环系统。它把学习计划、每日任务、刷题记录、错题复盘、学习统计、AI 总结和 VIP 模拟会员能力放在同一个工作台里，帮助用户按「Plan -> Task -> Problem -> Review -> Stat」的路径持续迭代。
 
+这是一个早期开源 AI 教育工具项目，目标是为算法学习者提供可部署、可二次开发的学习闭环模板。项目正在持续完善文档、测试、安全默认值、部署流程和维护规范，后续计划见 [ROADMAP.md](ROADMAP.md)。
+
 项目采用前后端分离架构：
 
 - 前端：Vue 3 + Vite + Element Plus + Pinia + Vue Router + ECharts
 - 后端：Spring Boot 3 + Java 21 + MyBatis + MySQL + Redis + JWT
 - AI：支持平台 DeepSeek 配置、用户自带 API Key、自定义模型接口
 - 会员：支持 VIP 状态展示、模拟支付、平台 AI 能力入口
+
+## 项目截图
+
+### 登录入口
+
+![登录页面](docs/login.png)
+
+### 学习仪表盘
+
+![学习仪表盘](docs/dashboard-overview.png)
+
+### 刷题记录
+
+![刷题记录](docs/problem-list.png)
+
+### AI 设置与会员能力
+
+![AI 设置](docs/ai-settings-basic.png)
+
+![VIP 多模型弹窗](docs/ai-settings-vip-dialog.png)
+
+### VIP 模拟支付
+
+![VIP 模拟支付](docs/vip-payment.png)
+
+### Apifox 前后端联调
+
+![Apifox 新增计划接口](docs/api-plan-create.png)
 
 ## 功能特性
 
@@ -100,6 +130,9 @@ learnpilot/
 ├─ learnpilot.sql                # 数据库初始化脚本
 ├─ docker-compose.yml            # MySQL / Redis / 后端 / 前端编排
 ├─ .env.example                  # AI 配置示例
+├─ CONTRIBUTING.md               # 贡献指南
+├─ LICENSE                       # 开源许可证
+├─ ROADMAP.md                    # 维护路线图
 └─ README.md
 ```
 
@@ -124,8 +157,8 @@ Docker 部署建议：
 ### 1. 克隆项目
 
 ```bash
-git clone <your-repository-url>
-cd learnpilot
+git clone https://github.com/bevelly/learnpilot-ai-study-system.git
+cd learnpilot-ai-study-system
 ```
 
 ### 2. 初始化数据库
@@ -180,9 +213,9 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/learnpilot?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: yjx200512
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/learnpilot?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:learnpilot_dev_password}
   data:
     redis:
       host: localhost
@@ -190,20 +223,22 @@ spring:
 
 ai:
   provider: deepseek
-  base-url: https://api.deepseek.com
+  base-url: ${AI_BASE_URL:https://api.deepseek.com}
   api-key: ${AI_API_KEY:}
-  model: deepseek-v4-flash
+  model: ${AI_MODEL:deepseek-v4-flash}
 ```
 
 建议用环境变量覆盖敏感配置：
 
 ```bash
+set SPRING_DATASOURCE_PASSWORD=your_local_database_password
 set AI_API_KEY=your_deepseek_api_key
 ```
 
 PowerShell：
 
 ```powershell
+$env:SPRING_DATASOURCE_PASSWORD="your_local_database_password"
 $env:AI_API_KEY="your_deepseek_api_key"
 ```
 
@@ -276,9 +311,12 @@ AI_API_KEY=your_deepseek_api_key
 AI_PROVIDER=deepseek
 AI_BASE_URL=https://api.deepseek.com
 AI_MODEL=deepseek-v4-flash
+MYSQL_ROOT_PASSWORD=learnpilot_dev_password
+SPRING_DATASOURCE_USERNAME=root
+SPRING_DATASOURCE_PASSWORD=learnpilot_dev_password
 ```
 
-不要把真实 API Key 提交到 Git。
+不要把真实 API Key、数据库密码或其它私密配置提交到 Git。
 
 ### 2. 构建后端 Jar
 
@@ -314,7 +352,7 @@ docker compose up -d --build
 首次启动后，需要将 `learnpilot.sql` 导入 Docker MySQL：
 
 ```bash
-docker exec -i learnpilot-mysql mysql -uroot -pyjx200512 learnpilot < learnpilot.sql
+docker exec -i learnpilot-mysql mysql -uroot -p learnpilot < learnpilot.sql
 ```
 
 ## 常用命令
@@ -567,4 +605,3 @@ docker compose up -d --build
 - 增加错因聚类和薄弱标签雷达图
 - 增加 AI 自动生成今日任务
 - 增加导出周报 / PDF 报告
-

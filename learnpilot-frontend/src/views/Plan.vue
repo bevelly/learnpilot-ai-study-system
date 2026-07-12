@@ -18,6 +18,11 @@
         </el-table-column>
         <el-table-column prop="startDate" label="开始日期" width="130" />
         <el-table-column prop="endDate" label="结束日期" width="130" />
+        <el-table-column prop="priority" label="优先级" width="110">
+          <template #default="{ row }">
+            <el-tag :type="getPriorityType(row.priority)">{{ getPriorityText(row.priority) }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="status" label="状态" width="110">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
@@ -94,6 +99,18 @@
           />
         </el-form-item>
 
+        <el-form-item label="优先级" prop="priority">
+          <el-select
+            v-model="planForm.priority"
+            placeholder="请选择优先级"
+            style="width: 100%"
+          >
+            <el-option label="低" :value="0" />
+            <el-option label="普通" :value="1" />
+            <el-option label="高" :value="2" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="状态" prop="status">
           <el-select
             v-model="planForm.status"
@@ -147,6 +164,7 @@ const planForm = reactive({
   description: '',
   startDate: '',
   endDate: '',
+  priority: 1,
   status: 0
 })
 
@@ -159,6 +177,9 @@ const rules = {
   ],
   endDate: [
     { required: true, message: '请选择结束日期', trigger: 'change' }
+  ],
+  priority: [
+    { required: true, message: '请选择优先级', trigger: 'change' }
   ],
   status: [
     { required: true, message: '请选择状态', trigger: 'change' }
@@ -207,6 +228,7 @@ function openEditDialog(row) {
   planForm.description = row.description
   planForm.startDate = row.startDate
   planForm.endDate = row.endDate
+  planForm.priority = row.priority ?? 1
   planForm.status = row.status
 
   dialogVisible.value = true
@@ -218,6 +240,7 @@ function resetForm() {
   planForm.description = ''
   planForm.startDate = ''
   planForm.endDate = ''
+  planForm.priority = 1
   planForm.status = 0
 
   if (planFormRef.value) {
@@ -243,6 +266,7 @@ async function handleSubmit() {
         description: planForm.description,
         startDate: planForm.startDate,
         endDate: planForm.endDate,
+        priority: planForm.priority,
         status: planForm.status
       }
 
@@ -305,6 +329,26 @@ function getStatusType(status) {
   }
 
   return map[status] || 'info'
+}
+
+function getPriorityText(priority) {
+  const map = {
+    0: '低',
+    1: '普通',
+    2: '高'
+  }
+
+  return map[priority] || '普通'
+}
+
+function getPriorityType(priority) {
+  const map = {
+    0: 'info',
+    1: 'warning',
+    2: 'danger'
+  }
+
+  return map[priority] || 'warning'
 }
 </script>
 

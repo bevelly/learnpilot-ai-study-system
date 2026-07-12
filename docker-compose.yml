@@ -11,14 +11,14 @@ services:
     container_name: learnpilot-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: yjx200512
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-learnpilot_dev_password}
       MYSQL_DATABASE: learnpilot
     ports:
       - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pyjx200512"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -39,7 +39,7 @@ services:
       AI_MODEL: ${AI_MODEL:-deepseek-v4-flash}
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/learnpilot?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: yjx200512
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-learnpilot_dev_password}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
     depends_on:
@@ -49,6 +49,9 @@ services:
         condition: service_started
 
   frontend:
+    build:
+      context: ./learnpilot-frontend
+      dockerfile: Dockerfile
     image: learnpilot-frontend
     container_name: learnpilot-frontend
     restart: always

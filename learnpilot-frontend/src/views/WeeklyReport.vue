@@ -186,6 +186,7 @@ onMounted(() => {
 <style scoped>
 .section-row {
   margin-top: 20px;
+  row-gap: 20px;
 }
 
 .stat-card {

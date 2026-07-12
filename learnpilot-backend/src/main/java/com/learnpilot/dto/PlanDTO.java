@@ -20,7 +20,6 @@ public class PlanDTO {
     private LocalDate startDate;
     private LocalDate endDate;
 
-    @NotNull(message = "优先级不能为空")
     private Integer priority;
 
     @NotNull(message = "计划状态不能为空")

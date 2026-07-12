@@ -25,7 +25,17 @@ public interface PlanMapper {
   
 
     @Select("""
-            SELECT id, user_id, title, description, start_date, end_date, priority, status, created_at, updated_at
+            SELECT
+                id,
+                user_id AS userId,
+                title,
+                description,
+                start_date AS startDate,
+                end_date AS endDate,
+                priority,
+                status,
+                created_at AS createdAt,
+                updated_at AS updatedAt
             FROM study_plan
             WHERE id = #{id} AND user_id = #{userId}
             """)

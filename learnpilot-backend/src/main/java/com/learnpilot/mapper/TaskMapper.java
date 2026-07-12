@@ -94,8 +94,12 @@ public interface TaskMapper {
         """)
     List<StatusStatVO> countByStatus(@Param("userId") Long userId);
 
-    List<TaskVO> selectPage(Long userId, Integer offset, Integer pageSize);
+    List<TaskVO> selectPage(
+            @Param("userId") Long userId,
+            @Param("offset") Integer offset,
+            @Param("pageSize") Integer pageSize
+    );
 
-    Long count(Long userId);
+    Long count(@Param("userId") Long userId);
 }
 

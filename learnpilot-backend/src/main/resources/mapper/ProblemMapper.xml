@@ -4,6 +4,23 @@
 
 <mapper namespace="com.learnpilot.mapper.ProblemMapper">
 
+    <sql id="ProblemRecordColumns">
+        id,
+        user_id AS userId,
+        title,
+        platform,
+        problem_url AS problemUrl,
+        difficulty,
+        algorithm_tag AS algorithmTag,
+        status,
+        error_reason AS errorReason,
+        error_type AS errorType,
+        solution_note AS solutionNote,
+        is_favorite AS isFavorite,
+        created_at AS createdAt,
+        updated_at AS updatedAt
+    </sql>
+
     <!-- ========== 新增题目 ========== -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO problem_record
@@ -38,7 +55,8 @@
 
     <!-- ========== 列表查询（动态条件） ========== -->
     <select id="selectList" resultType="com.learnpilot.entity.ProblemRecord">
-        SELECT *
+        SELECT
+        <include refid="ProblemRecordColumns"/>
         FROM problem_record
         WHERE user_id = #{userId}
         <if test="difficulty != null and difficulty != ''">
@@ -58,7 +76,8 @@
 
     <!-- ========== 根据ID查询 ========== -->
     <select id="selectById" resultType="com.learnpilot.entity.ProblemRecord">
-        SELECT *
+        SELECT
+        <include refid="ProblemRecordColumns"/>
         FROM problem_record
         WHERE id = #{id}
           AND user_id = #{userId}

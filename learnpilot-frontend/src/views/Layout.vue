@@ -17,25 +17,25 @@
         text-color="#9ca3af"
         active-text-color="#ffffff"
       >
-        <el-menu-item index="/dashboard">
+        <el-menu-item index="/dashboard" data-tour-target="nav-dashboard">
           <span>首页 Dashboard</span>
         </el-menu-item>
-        <el-menu-item index="/plans">
+        <el-menu-item index="/plans" data-tour-target="nav-plans">
           <span>学习计划</span>
         </el-menu-item>
-        <el-menu-item index="/tasks">
+        <el-menu-item index="/tasks" data-tour-target="nav-tasks">
           <span>每日任务</span>
         </el-menu-item>
-        <el-menu-item index="/problems">
+        <el-menu-item index="/problems" data-tour-target="nav-problems">
           <span>刷题记录</span>
         </el-menu-item>
-        <el-menu-item index="/reviews">
+        <el-menu-item index="/reviews" data-tour-target="nav-reviews">
           <span>错题复盘</span>
         </el-menu-item>
-        <el-menu-item index="/weekly">
+        <el-menu-item index="/weekly" data-tour-target="nav-weekly">
           <span>学习报表</span>
         </el-menu-item>
-        <el-menu-item index="/ai-settings" class="ai-menu-item">
+        <el-menu-item index="/ai-settings" class="ai-menu-item" data-tour-target="nav-ai-settings">
           <span>AI 设置</span>
           <span class="ai-status-pill">{{ aiStatusLabel }}</span>
         </el-menu-item>
@@ -48,7 +48,7 @@
           <div class="header-title">Every signal becomes the next move.</div>
           <div class="header-subtitle">Plan → Task → Problem → Review → Stat</div>
         </div>
-        <div class="user-area">
+        <div class="user-area" data-tour-target="user-area">
           <span class="username">{{ userStore.userInfo?.username || '用户' }}</span>
           <span v-if="userStore.userInfo?.isVip" class="vip-pill">VIP</span>
           <el-button class="guide-button" plain @click="openGuideManual">
@@ -60,12 +60,28 @@
         </div>
       </el-header>
       <el-main class="main">
-        <router-view />
+        <div class="main-tour-anchor" data-tour-target="main-content">
+          <router-view />
+        </div>
       </el-main>
     </el-container>
 
-    <div v-if="isTourActive" class="tour-float">
-      <section class="tour-card">
+    <div v-if="isTourActive" class="tour-layer">
+      <div
+        v-for="(piece, index) in tourScrimPieces"
+        :key="index"
+        class="tour-scrim"
+        :style="piece"
+        aria-hidden="true"
+      ></div>
+      <div class="tour-highlight" :style="tourHighlightStyle" aria-hidden="true"></div>
+      <section
+        ref="tourCardRef"
+        class="tour-card"
+        :class="tourPlacementClass"
+        :style="tourCardStyle"
+      >
+        <span class="tour-arrow" aria-hidden="true"></span>
         <div class="tour-kicker">
           FIRST FLIGHT GUIDE / STEP {{ currentTourIndex + 1 }} OF {{ tourSteps.length }}
         </div>
@@ -74,6 +90,14 @@
         <div class="tour-route">{{ currentTourStep.routeLabel }}</div>
         <div class="tour-actions">
           <button type="button" class="tour-ghost" @click="finishTour">Skip</button>
+          <button
+            type="button"
+            class="tour-ghost"
+            :disabled="currentTourIndex === 0"
+            @click="goPrevTourStep"
+          >
+            Previous
+          </button>
           <button type="button" class="tour-primary" @click="goNextTourStep">
             {{ isLastTourStep ? 'Finish Guide' : 'Next Step' }}
           </button>
@@ -109,7 +133,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessageBox, ElNotification } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
@@ -120,55 +144,84 @@ const userStore = useUserStore()
 const isTourActive = ref(false)
 const currentTourIndex = ref(0)
 const guideDialogVisible = ref(false)
+const tourCardRef = ref(null)
+const tourCardStyle = ref({})
+const tourHighlightStyle = ref({})
+const tourScrimPieces = ref([])
+const activeTourPlacement = ref('right')
+let tourPositionRaf = null
 
 const tourSteps = [
   {
     path: '/dashboard',
     routeLabel: 'Dashboard',
+    target: 'nav-dashboard',
+    placement: 'right',
     title: 'Dashboard / Learning Signals',
     description: '这里是学习总览。你可以快速看到今日任务、待复盘题目、薄弱点提醒和数据图表。'
   },
   {
     path: '/plans',
     routeLabel: 'Plans',
+    target: 'nav-plans',
+    placement: 'right',
     title: 'Plans / Build the Route',
     description: '这里用来制定学习计划，把阶段目标拆成可执行的方向。'
   },
   {
     path: '/tasks',
     routeLabel: 'Tasks',
+    target: 'nav-tasks',
+    placement: 'right',
     title: 'Tasks / Daily Execution',
     description: '这里管理每日任务。每天完成什么、是否延期，都可以在这里追踪。'
   },
   {
     path: '/problems',
     routeLabel: 'Problems',
+    target: 'nav-problems',
+    placement: 'right',
     title: 'Problems / Practice Log',
     description: '这里记录刷题情况。重点不是只保存题目，而是沉淀难度、状态、标签和错因线索。'
   },
   {
     path: '/reviews',
     routeLabel: 'Reviews',
+    target: 'nav-reviews',
+    placement: 'right',
     title: 'Reviews / Remember Actively',
     description: '这里进行错题复盘。通过间隔重复和主动回忆，把做过的题真正变成自己的能力。'
   },
   {
     path: '/weekly',
     routeLabel: 'Weekly Report',
+    target: 'nav-weekly',
+    placement: 'right',
     title: 'Weekly Report / Close the Loop',
     description: '这里查看学习周报。系统会把任务、刷题和错因数据汇总成下一步调整依据。'
   },
   {
     path: '/ai-settings',
     routeLabel: 'AI Settings',
+    target: 'nav-ai-settings',
+    placement: 'right',
     title: 'AI Settings / Sharpen the Signal',
     description: '这里管理 AI 总结能力。VIP 可以使用平台 AI，也可以配置自己的 Key 让总结更稳定。'
+  },
+  {
+    path: '/dashboard',
+    routeLabel: 'Account',
+    target: 'user-area',
+    placement: 'left',
+    title: 'Account / Quick Controls',
+    description: '在这里检查您当前的身份，需要时查看指南，或安全退出。'
   }
 ]
 
 const currentTourStep = computed(() => tourSteps[currentTourIndex.value])
 const isLastTourStep = computed(() => currentTourIndex.value === tourSteps.length - 1)
 const aiStatusLabel = computed(() => userStore.userInfo?.isVip ? 'VIP' : 'BYOK')
+const tourPlacementClass = computed(() => `tour-placement-${activeTourPlacement.value}`)
 
 onMounted(async () => {
   if (!userStore.userInfo) {
@@ -184,6 +237,10 @@ onMounted(async () => {
   }
 
   showWelcomeNotice(username)
+})
+
+onBeforeUnmount(() => {
+  unbindTourPositionListeners()
 })
 
 const pageTitle = computed(() => {
@@ -216,16 +273,198 @@ const showWelcomeNotice = (username) => {
   })
 }
 
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+
+const sleep = (ms) => new Promise((resolve) => {
+  window.setTimeout(resolve, ms)
+})
+
+const getTourTargetElement = () => {
+  const target = currentTourStep.value?.target
+  return target ? document.querySelector(`[data-tour-target="${target}"]`) : null
+}
+
+const getFallbackTargetRect = () => ({
+  left: window.innerWidth * 0.5 - 120,
+  top: window.innerHeight * 0.44 - 70,
+  right: window.innerWidth * 0.5 + 120,
+  bottom: window.innerHeight * 0.44 + 70,
+  width: 240,
+  height: 140
+})
+
+const setTourHighlight = (rect) => {
+  const padding = window.innerWidth <= 760 ? 6 : 10
+  const left = clamp(rect.left - padding, 8, window.innerWidth - 16)
+  const top = clamp(rect.top - padding, 8, window.innerHeight - 16)
+  const width = clamp(rect.width + padding * 2, 64, window.innerWidth - left - 8)
+  const height = clamp(rect.height + padding * 2, 44, window.innerHeight - top - 8)
+  const right = left + width
+  const bottom = top + height
+
+  tourHighlightStyle.value = {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`
+  }
+
+  tourScrimPieces.value = [
+    {
+      left: '0px',
+      top: '0px',
+      width: '100vw',
+      height: `${top}px`
+    },
+    {
+      left: '0px',
+      top: `${top}px`,
+      width: `${left}px`,
+      height: `${height}px`
+    },
+    {
+      left: `${right}px`,
+      top: `${top}px`,
+      width: `${Math.max(window.innerWidth - right, 0)}px`,
+      height: `${height}px`
+    },
+    {
+      left: '0px',
+      top: `${bottom}px`,
+      width: '100vw',
+      height: `${Math.max(window.innerHeight - bottom, 0)}px`
+    }
+  ]
+
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width,
+    height
+  }
+}
+
+const getTourCardPosition = (rect) => {
+  const gap = window.innerWidth <= 760 ? 14 : 18
+  const viewportPadding = 16
+  const cardWidth = Math.min(430, window.innerWidth - 32)
+  const cardHeight = tourCardRef.value?.getBoundingClientRect().height || 270
+  const preferredPlacement = currentTourStep.value?.placement || 'right'
+  let placement = preferredPlacement
+  let left = rect.right + gap
+  let top = rect.top + rect.height / 2 - cardHeight / 2
+
+  if (placement === 'left') {
+    left = rect.left - cardWidth - gap
+    top = rect.top + rect.height / 2 - cardHeight / 2
+  } else if (placement === 'bottom') {
+    left = rect.left + rect.width / 2 - cardWidth / 2
+    top = rect.bottom + gap
+  } else if (placement === 'top') {
+    left = rect.left + rect.width / 2 - cardWidth / 2
+    top = rect.top - cardHeight - gap
+  } else {
+    placement = 'right'
+  }
+
+  if (window.innerWidth <= 760) {
+    placement = 'bottom'
+    left = (window.innerWidth - cardWidth) / 2
+    top = rect.bottom + gap
+  }
+
+  left = clamp(left, viewportPadding, window.innerWidth - cardWidth - viewportPadding)
+  top = clamp(top, viewportPadding, window.innerHeight - cardHeight - viewportPadding)
+  activeTourPlacement.value = placement
+
+  return {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${cardWidth}px`
+  }
+}
+
+const updateTourPosition = () => {
+  if (!isTourActive.value) return
+
+  const targetElement = getTourTargetElement()
+  const rect = targetElement?.getBoundingClientRect() || getFallbackTargetRect()
+
+  const highlightRect = setTourHighlight(rect)
+  tourCardStyle.value = getTourCardPosition(highlightRect)
+}
+
+const updateTourPositionAfterLayout = async () => {
+  await nextTick()
+  updateTourPosition()
+  window.requestAnimationFrame(updateTourPosition)
+}
+
+const scheduleTourPositionUpdate = () => {
+  if (tourPositionRaf) {
+    window.cancelAnimationFrame(tourPositionRaf)
+  }
+
+  tourPositionRaf = window.requestAnimationFrame(() => {
+    tourPositionRaf = null
+    updateTourPosition()
+  })
+}
+
+const bindTourPositionListeners = () => {
+  window.addEventListener('resize', scheduleTourPositionUpdate)
+  window.addEventListener('scroll', scheduleTourPositionUpdate, true)
+}
+
+const unbindTourPositionListeners = () => {
+  window.removeEventListener('resize', scheduleTourPositionUpdate)
+  window.removeEventListener('scroll', scheduleTourPositionUpdate, true)
+
+  if (tourPositionRaf) {
+    window.cancelAnimationFrame(tourPositionRaf)
+    tourPositionRaf = null
+  }
+}
+
+const waitForTourTarget = async () => {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await nextTick()
+
+    if (getTourTargetElement()) {
+      await updateTourPositionAfterLayout()
+      return
+    }
+
+    await sleep(50)
+  }
+
+  await updateTourPositionAfterLayout()
+}
+
+const goToTourStep = async (index) => {
+  currentTourIndex.value = clamp(index, 0, tourSteps.length - 1)
+  await router.push(currentTourStep.value.path)
+  await waitForTourTarget()
+}
+
 const startTour = async () => {
   guideDialogVisible.value = false
-  currentTourIndex.value = 0
   isTourActive.value = true
-  await router.push(tourSteps[0].path)
+  bindTourPositionListeners()
+  await goToTourStep(0)
 }
 
 const finishTour = () => {
   localStorage.setItem(getTourStorageKey(), 'true')
   isTourActive.value = false
+  unbindTourPositionListeners()
+}
+
+const goPrevTourStep = async () => {
+  if (currentTourIndex.value === 0) return
+  await goToTourStep(currentTourIndex.value - 1)
 }
 
 const goNextTourStep = async () => {
@@ -234,8 +473,7 @@ const goNextTourStep = async () => {
     return
   }
 
-  currentTourIndex.value += 1
-  await router.push(currentTourStep.value.path)
+  await goToTourStep(currentTourIndex.value + 1)
 }
 
 const openGuideManual = () => {
@@ -275,6 +513,8 @@ const handleLogout = async () => {
 <style scoped>
 .layout {
   position: relative;
+  width: 100vw;
+  min-width: 100vw;
   height: 100vh;
   overflow: hidden;
   background:
@@ -330,6 +570,7 @@ const handleLogout = async () => {
 .content-shell {
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
   min-width: 0;
   height: 100vh;
   overflow: hidden;
@@ -427,6 +668,7 @@ const handleLogout = async () => {
 .header {
   position: relative;
   z-index: 1;
+  width: 100%;
   min-height: 104px;
   background: rgba(5, 12, 25, 0.62);
   border-bottom: 1px solid rgba(190, 215, 246, 0.12);
@@ -517,13 +759,45 @@ const handleLogout = async () => {
   backdrop-filter: blur(8px);
 }
 
-.tour-float {
+.tour-layer {
   position: fixed;
-  right: 28px;
-  bottom: 28px;
+  inset: 0;
   z-index: 3000;
-  width: min(420px, calc(100vw - 32px));
+  pointer-events: auto;
+}
+
+.tour-scrim {
+  position: absolute;
+  z-index: 0;
   pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(147, 197, 253, 0.08), transparent 30%),
+    rgba(0, 0, 0, 0.54);
+  backdrop-filter: blur(2px);
+  transition:
+    left 0.28s ease,
+    top 0.28s ease,
+    width 0.28s ease,
+    height 0.28s ease;
+}
+
+.tour-highlight {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid rgba(139, 92, 246, 0.86);
+  border-radius: 20px;
+  background: rgba(147, 197, 253, 0.06);
+  box-shadow:
+    0 0 0 9999px rgba(0, 0, 0, 0.08),
+    0 0 0 8px rgba(59, 130, 246, 0.1),
+    0 0 34px rgba(139, 92, 246, 0.5),
+    inset 0 0 20px rgba(147, 197, 253, 0.16);
+  transition:
+    left 0.28s ease,
+    top 0.28s ease,
+    width 0.28s ease,
+    height 0.28s ease;
 }
 
 .tour-card,
@@ -555,10 +829,65 @@ const handleLogout = async () => {
 }
 
 .tour-card {
-  width: 100%;
+  position: fixed;
+  z-index: 2;
+  overflow: visible;
   padding: 24px;
   pointer-events: auto;
   animation: tour-float-in 0.28s ease both;
+  transition:
+    left 0.28s ease,
+    top 0.28s ease;
+}
+
+.tour-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(139, 92, 246, 0.18), transparent 38%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+}
+
+.tour-arrow {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  background: rgba(55, 55, 55, 0.96);
+  border: 1px solid rgba(198, 218, 244, 0.18);
+  transform: rotate(45deg);
+}
+
+.tour-placement-right .tour-arrow {
+  left: -9px;
+  top: calc(50% - 9px);
+  border-top: none;
+  border-right: none;
+}
+
+.tour-placement-left .tour-arrow {
+  right: -9px;
+  top: calc(50% - 9px);
+  border-bottom: none;
+  border-left: none;
+}
+
+.tour-placement-bottom .tour-arrow {
+  left: calc(50% - 9px);
+  top: -9px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.tour-placement-top .tour-arrow {
+  left: calc(50% - 9px);
+  bottom: -9px;
+  border-top: none;
+  border-left: none;
 }
 
 .tour-kicker,
@@ -632,6 +961,9 @@ const handleLogout = async () => {
 .tour-primary,
 .tour-ghost,
 .manual-close {
+  position: relative;
+  z-index: 1;
+  border: 0;
   min-height: 38px;
   padding: 0 18px;
   border-radius: 999px;
@@ -641,9 +973,9 @@ const handleLogout = async () => {
 
 .tour-primary {
   border: none;
-  background: #f5f8ff;
-  color: #0f172a;
-  box-shadow: 0 14px 34px rgba(210, 229, 255, 0.16);
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+  color: #ffffff;
+  box-shadow: 0 14px 34px rgba(139, 92, 246, 0.34);
 }
 
 .tour-ghost,
@@ -651,6 +983,11 @@ const handleLogout = async () => {
   border: 1px solid rgba(198, 218, 244, 0.18);
   background: rgba(255, 255, 255, 0.06);
   color: rgba(238, 246, 255, 0.78);
+}
+
+.tour-ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
 }
 
 .guide-manual {
@@ -697,6 +1034,44 @@ const handleLogout = async () => {
   margin: 0 0 6px;
   color: #f8fbff;
   font-size: 16px;
+}
+
+@media (max-width: 760px) {
+  .tour-scrim {
+    backdrop-filter: blur(1px);
+  }
+
+  .tour-highlight {
+    border-radius: 16px;
+  }
+
+  .tour-card {
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .tour-card h2,
+  .guide-manual h2 {
+    font-size: 19px;
+  }
+
+  .tour-actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
+  .tour-primary,
+  .tour-ghost {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card,
+  .tour-highlight {
+    animation: none;
+    transition: none;
+  }
 }
 
 :global(.cinema-logout-dialog) {
@@ -844,11 +1219,16 @@ const handleLogout = async () => {
 .main {
   position: relative;
   z-index: 1;
+  width: 100%;
   padding: 0;
   min-width: 0;
   height: calc(100vh - 104px);
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.main-tour-anchor {
+  min-height: 100%;
 }
 
 @media (max-width: 900px) {

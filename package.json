@@ -1,4 +1,13 @@
 {
+  "name": "learnpilot",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:docker": "docker compose up -d --build",
+    "build:backend": "cd learnpilot-backend && mvnw.cmd clean package -DskipTests",
+    "logs": "docker compose logs -f",
+    "down": "docker compose down"
+  },
   "dependencies": {
     "axios": "^1.17.0",
     "element-plus": "^2.14.1",

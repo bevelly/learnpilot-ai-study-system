@@ -13,9 +13,9 @@ spring:
     name: learnpilot-backend
 
   datasource:
-    url: jdbc:mysql://localhost:3306/learnpilot?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: yjx200512
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/learnpilot?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:learnpilot_dev_password}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis:
@@ -28,6 +28,6 @@ logging:
 
 ai:
   provider: deepseek
-  base-url: https://api.deepseek.com
+  base-url: ${AI_BASE_URL:https://api.deepseek.com}
   api-key: ${AI_API_KEY:}
-  model: deepseek-v4-flash
+  model: ${AI_MODEL:deepseek-v4-flash}

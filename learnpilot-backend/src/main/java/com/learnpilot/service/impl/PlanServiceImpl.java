@@ -34,7 +34,7 @@ public class PlanServiceImpl implements PlanService {
         studyPlan.setDescription(planDTO.getDescription());
         studyPlan.setStartDate(planDTO.getStartDate());
         studyPlan.setEndDate(planDTO.getEndDate());
-        studyPlan.setPriority(planDTO.getPriority());
+        studyPlan.setPriority(defaultPriority(planDTO.getPriority()));
         studyPlan.setStatus(planDTO.getStatus());
 
         planMapper.insert(studyPlan);
@@ -74,7 +74,7 @@ public class PlanServiceImpl implements PlanService {
         studyPlan.setDescription(planDTO.getDescription());
         studyPlan.setStartDate(planDTO.getStartDate());
         studyPlan.setEndDate(planDTO.getEndDate());
-        studyPlan.setPriority(planDTO.getPriority());
+        studyPlan.setPriority(defaultPriority(planDTO.getPriority()));
         studyPlan.setStatus(planDTO.getStatus());
 
         planMapper.update(studyPlan);
@@ -123,6 +123,10 @@ public class PlanServiceImpl implements PlanService {
                 && planDTO.getEndDate().isBefore(planDTO.getStartDate())) {
             throw new RuntimeException("结束日期不能早于开始日期");
         }
+    }
+
+    private Integer defaultPriority(Integer priority) {
+        return priority == null ? 1 : priority;
     }
 
     private PlanVO toVO(StudyPlan studyPlan) {
